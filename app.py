@@ -59,7 +59,11 @@ elif page=="Patient Detail":
  st.header(f"{row['Case ID']} · {row['Patient label']}")
  a,b,c=st.columns(3);a.metric("Procedure",row.Procedure);b.metric("Status",row.Status);c.metric("AAA diameter",str(row["AAA diameter (mm)"])+" mm")
  l,r=st.columns(2)
- l.subheader("Clinical overview");l.write("Indication:",row.Indication);l.write("Age / Sex:",row.Age,row.Sex);l.write("Technical success:",row["Technical success"]);l.write("Endoleak:",row.Endoleak)
+ l.subheader("Clinical overview")
+ l.write(f"Indication: {row['Indication']}")
+ l.write(f"Age / Sex: {row['Age']} / {row['Sex']}")
+ l.write(f"Technical success: {row['Technical success']}")
+ l.write(f"Endoleak: {row['Endoleak']}")
  r.subheader("Follow-up timeline");r.write("Procedure date:",row.Date);r.write("Last follow-up:",row["Last follow-up"]);r.write("Reintervention:",row.Reintervention);r.write("Notes:",row.Notes)
  st.warning("ใช้ label สมมติ ห้ามใส่ข้อมูลระบุตัวตนจริง")
 elif page=="Procedure / Case Entry":
