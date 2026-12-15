@@ -65,11 +65,10 @@ elif page=="Patient Detail":
  l.write(f"Technical success: {row['Technical success']}")
  l.write(f"Endoleak: {row['Endoleak']}")
  r.subheader("Follow-up timeline")
-
-r.write(f"Procedure date: {row['Date']}")
-r.write(f"Last follow-up: {row['Last follow-up']}")
-r.write(f"Reintervention: {row['Reintervention']}")
-r.write(f"Notes: {row['Notes']}")
+ r.write(f"Procedure date: {row['Date']}")
+ r.write(f"Last follow-up: {row['Last follow-up']}")
+ r.write(f"Reintervention: {row['Reintervention']}")
+ r.write(f"Notes: {row['Notes']}")
  st.warning("ใช้ label สมมติ ห้ามใส่ข้อมูลระบุตัวตนจริง")
 elif page=="Procedure / Case Entry":
  st.title("บันทึกหัตถการ / Case Entry")
