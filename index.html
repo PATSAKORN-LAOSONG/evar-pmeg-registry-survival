@@ -45,6 +45,10 @@ svg{width:100%;max-height:250px;background:#0f2238;border-radius:10px}
 dl{display:grid;grid-template-columns:130px 1fr;gap:9px;font-size:14px}dt{color:var(--mute)}
 .fields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .full{grid-column:1/-1}
+fieldset{border:0;border-top:2px solid var(--soft);padding:10px 0 0;grid-column:1/-1;min-width:0}
+legend{font-weight:600;color:var(--navy);padding-right:10px}
+.checks{display:flex;flex-wrap:wrap;gap:8px 18px}.checks input{width:auto;margin-right:6px}
+#km{background:#fff;max-height:320px}#km text{font-size:11px;fill:#66758a}
 @media(max-width:700px){#app{grid-template-columns:1fr;align-content:start}nav{flex-direction:row;flex-wrap:wrap;padding:10px}nav b{width:100%;padding-bottom:0}main{padding:14px}}
 </style>
 </head>
@@ -54,7 +58,7 @@ dl{display:grid;grid-template-columns:130px 1fr;gap:9px;font-size:14px}dt{color:
 <form id="loginForm">
  <div><h1>ระบบทะเบียนผ่าตัดหลอดเลือด</h1><p class="mute">EVAR / FEVAR / BEVAR / PMEG (ต้นแบบสาธิต)</p></div>
  <label>ประเทศ<select required><option value="">เลือกประเทศ</option><option>ไทย</option></select></label>
- <label>โรงพยาบาล<select required><option value="">เลือกโรงพยาบาล</option><option>โรงพยาบาลนครพิงค์</option><option>โรงพยาบาลตัวอย่าง B</option></select></label>
+ <label>โรงพยาบาล<select required><option value="">เลือกโรงพยาบาล</option><option>โรงพยาบาลนครพิงค์</option><option>โรงพยาบาลตัวอย่าง B</option><option>โรงพยาบาลตัวอย่าง C</option></select></label>
  <label>Username<input required value="doctor.demo"></label>
  <label>Password<input type="password" required value="demo1234"></label>
  <button>เข้าสู่ระบบ</button>
@@ -73,16 +77,18 @@ dl{display:grid;grid-template-columns:130px 1fr;gap:9px;font-size:14px}dt{color:
 <main>
 
 <section id="dash">
- <div class="head"><div><h1>ภาพรวมการติดตามผู้ป่วย</h1><p class="mute">ข้อมูลสมมติเพื่อการนำเสนอ</p></div></div>
- <div class="stats">
-  <div class="box">ผู้ป่วยในระบบ<strong>128</strong></div>
-  <div class="box">หัตถการทั้งหมด<strong>162</strong></div>
-  <div class="box">เลยนัดติดตาม<strong style="color:var(--red)">14</strong></div>
-  <div class="box">พบ endoleak<strong>9</strong></div>
+ <div class="head"><div><h1>ภาพรวมการติดตามผู้ป่วย</h1><p class="mute">ข้อมูลสมมติเพื่อการนำเสนอ</p></div>
+  <label>โรงพยาบาล<select id="hos"><option value="">ทุกโรงพยาบาล (ภาพรวม)</option><option>นครพิงค์</option><option>ตัวอย่าง B</option><option>ตัวอย่าง C</option></select></label></div>
+ <div class="stats" id="stats"></div>
+ <div class="box"><h2>โอกาสรอดชีวิต (Kaplan–Meier)</h2>
+  <p class="mute">เส้นทึบ: กลุ่มที่เลือก · เส้นประ: ภาพรวมทุกโรงพยาบาล</p>
+  <svg id="km" viewBox="0 0 640 260" role="img" aria-label="กราฟการรอดชีวิต"></svg>
+  <div class="scroll"><table><thead><tr><th>หัตถการ</th><th>จำนวน</th><th>30 วัน*</th><th>1 ปี</th><th>3 ปี</th></tr></thead><tbody id="surv"></tbody></table></div>
+  <p class="mute">* 30 วันประมาณด้วยเดือนที่ 1 · รอดจากการเสียชีวิตทุกสาเหตุ · “–” คือเหลือผู้ติดตามน้อยกว่า 5 ราย · ข้อมูลสมมติ ใช้ทำนายผู้ป่วยรายบุคคลหรือจัดอันดับโรงพยาบาลไม่ได้</p>
  </div>
  <div class="grid">
-  <div class="box"><h2>ชนิดหัตถการ (ครั้ง)</h2><div id="types"></div></div>
-  <div class="box"><h2>หัตถการแยกตามโรงพยาบาล</h2><div id="sites"></div></div>
+  <div class="box"><h2>ชนิดหัตถการ (ราย)</h2><div id="types"></div></div>
+  <div class="box"><h2>จำนวนรายแยกตามโรงพยาบาล</h2><div id="sites"></div></div>
  </div>
  <div class="box"><h2>รายชื่อผู้ป่วย</h2>
   <input id="q" placeholder="ค้นหารหัสหรือชนิดหัตถการ" aria-label="ค้นหา">
@@ -108,14 +114,7 @@ dl{display:grid;grid-template-columns:130px 1fr;gap:9px;font-size:14px}dt{color:
 
 <section id="record">
  <div class="head"><div><h1>บันทึกการติดตาม</h1><p class="mute" id="rid"></p></div></div>
- <form class="box fields" id="recForm">
-  <label>วันที่ตรวจ<input type="date" id="fdate" required></label>
-  <label>ชนิดภาพ<select id="fimg"><option>CTA</option><option>Duplex ultrasound</option><option>Angiogram</option></select></label>
-  <label>Endoleak<select id="fleak" required><option value="">เลือกผลประเมิน</option><option>ไม่พบ</option><option>Type I</option><option>Type II</option><option>Type III</option><option>ยังไม่ประเมิน</option></select></label>
-  <label>แนบภาพ (สาธิต)<input type="file"></label>
-  <label class="full">บันทึกของแพทย์<textarea id="fnote" rows="3"></textarea></label>
-  <div class="full"><button>บันทึก</button> <span class="mute">ข้อมูลจะหายเมื่อรีเฟรชหน้า</span></div>
- </form>
+ <form class="box fields" id="recForm"><fieldset><legend>การตรวจครั้งนี้</legend><div class="fields"><label>วันที่ตรวจ<input type="date" id="fdate" required></label><label>ช่วงติดตาม<select name="ช่วงติดตาม" ><option>30 วัน</option><option>6 เดือน</option><option>12 เดือน</option><option>รายปี</option><option>นอกนัด</option></select></label></div></fieldset><fieldset><legend>อาการและผลตรวจ</legend><div class="fields"><div class="full"><span class="mute">อาการ</span><div class="checks"><label><input type="checkbox" name="อาการ" value="ไม่มีอาการ">ไม่มีอาการ</label><label><input type="checkbox" name="อาการ" value="ปวดท้อง">ปวดท้อง</label><label><input type="checkbox" name="อาการ" value="ปวดหลัง">ปวดหลัง</label><label><input type="checkbox" name="อาการ" value="ปวดขาเวลาเดิน">ปวดขาเวลาเดิน</label><label><input type="checkbox" name="อาการ" value="อ่อนแรงขา">อ่อนแรงขา</label></div></div><label>ความดันตัวบน (mmHg)<input type="number" name="ความดันตัวบน (mmHg)" min="40" max="300"></label><label>ความดันตัวล่าง (mmHg)<input type="number" name="ความดันตัวล่าง (mmHg)" min="20" max="200"></label><label>Creatinine (mg/dL)<input type="number" name="Creatinine (mg/dL)" min="0" step="0.01"></label></div></fieldset><fieldset><legend>ผลภาพถ่าย</legend><div class="fields"><label>ชนิดภาพ<select id="fimg"><option>CTA</option><option>Duplex ultrasound</option><option>Angiogram</option></select></label><label>ขนาดถุงโป่งพอง (mm)<input type="number" name="ขนาดถุงโป่งพอง (mm)" min="0" max="200"></label><label>Endoleak<select id="fleak" required><option value="">เลือกผลประเมิน</option><option>ไม่พบ</option><option>Type I</option><option>Type II</option><option>Type III</option><option>Type IV</option><option>ยังไม่ประเมิน</option></select></label><label>Stent เลื่อนตำแหน่ง<select name="Stent เลื่อนตำแหน่ง" ><option>ยังไม่ประเมิน</option><option>ไม่พบ</option><option>พบ</option></select></label><label>แขนงหลอดเลือด<select name="แขนงหลอดเลือด" ><option>ยังไม่ประเมิน</option><option>เปิดดี</option><option>ตีบ</option><option>อุดตัน</option><option>ไม่เกี่ยวข้อง</option></select></label><label>แนบภาพ (สาธิต)<input type="file"></label></div></fieldset><fieldset><legend>ภาวะแทรกซ้อนและการรักษาซ้ำ</legend><div class="fields"><div class="full"><span class="mute">ภาวะแทรกซ้อน</span><div class="checks"><label><input type="checkbox" name="ภาวะแทรกซ้อน" value="ไตบาดเจ็บ">ไตบาดเจ็บ</label><label><input type="checkbox" name="ภาวะแทรกซ้อน" value="ไขสันหลังขาดเลือด">ไขสันหลังขาดเลือด</label><label><input type="checkbox" name="ภาวะแทรกซ้อน" value="ลำไส้ขาดเลือด">ลำไส้ขาดเลือด</label><label><input type="checkbox" name="ภาวะแทรกซ้อน" value="ติดเชื้อ">ติดเชื้อ</label><label><input type="checkbox" name="ภาวะแทรกซ้อน" value="ขาขาดเลือด">ขาขาดเลือด</label></div></div><label>การรักษาซ้ำ<select name="การรักษาซ้ำ" ><option>ยังไม่ประเมิน</option><option>ไม่มี</option><option>วางแผนทำ</option><option>ทำแล้ว</option></select></label></div></fieldset><fieldset><legend>สถานะการรอดชีวิต</legend><div class="fields"><label>สถานะผู้ป่วย<select name="สถานะผู้ป่วย" id="status"><option>ยังมีชีวิต</option><option>เสียชีวิต</option><option>ขาดการติดตาม</option></select></label><label>วันที่เสียชีวิต<input type="date" name="วันที่เสียชีวิต" id="dod" disabled></label><label>สาเหตุการเสียชีวิต<select name="สาเหตุการเสียชีวิต" id="cause" disabled><option>ไม่เกี่ยวข้อง</option><option>สัมพันธ์กับหลอดเลือดโป่งพอง</option><option>อื่น</option><option>ไม่ทราบ</option></select></label></div></fieldset><label class="full">บันทึกของแพทย์<textarea id="fnote" rows="3"></textarea></label><div class="full"><button>บันทึก</button> <span class="mute">ข้อมูลจะหายเมื่อรีเฟรชหน้า</span></div></form>
 </section>
 </main>
 </div>
@@ -124,16 +123,16 @@ dl{display:grid;grid-template-columns:130px 1fr;gap:9px;font-size:14px}dt{color:
 const $=id=>document.getElementById(id);
 const ev=(date,title,leak,img,note)=>({date,title,leak,img,note});
 const P=[
- {id:'PT-001',type:'EVAR',info:'ชาย 72 ปี · AAA ขนาด 5.8 ซม.',events:[
+ {id:'PT-001',hos:'นครพิงค์',type:'EVAR',info:'ชาย 72 ปี · AAA ขนาด 5.8 ซม.',events:[
   ev('2025-01-12','ผ่าตัด EVAR','ไม่พบ','Angiogram','ใส่ stent graft สำเร็จ'),
   ev('2025-07-20','ติดตาม 6 เดือน','Type II','CTA','ถุงโป่งพองขนาดคงที่ นัดติดตามต่อ'),
   ev('2026-01-15','ติดตาม 12 เดือน','ไม่พบ','CTA','ขนาดถุงลดลงเหลือ 5.4 ซม.')]},
- {id:'PT-002',type:'FEVAR',info:'หญิง 68 ปี · Juxtarenal AAA',events:[
+ {id:'PT-002',hos:'นครพิงค์',type:'FEVAR',info:'หญิง 68 ปี · Juxtarenal AAA',events:[
   ev('2026-03-03','ผ่าตัด FEVAR','ไม่พบ','Angiogram','แขนงหลอดเลือดไตเปิดดี')]},
- {id:'PT-003',type:'PMEG',info:'ชาย 75 ปี · Thoracoabdominal aneurysm',events:[
+ {id:'PT-003',hos:'ตัวอย่าง B',type:'PMEG',info:'ชาย 75 ปี · Thoracoabdominal aneurysm',events:[
   ev('2026-05-18','ผ่าตัด PMEG','ไม่พบ','Angiogram','ดัดแปลง graft โดยแพทย์'),
   ev('2026-11-20','ติดตาม 6 เดือน','Type III','CTA','นัดประเมินเพื่อแก้ไข')]},
- {id:'PT-004',type:'BEVAR',info:'ชาย 70 ปี · Thoracoabdominal aneurysm',events:[
+ {id:'PT-004',hos:'ตัวอย่าง C',type:'BEVAR',info:'ชาย 70 ปี · Thoracoabdominal aneurysm',events:[
   ev('2026-08-09','ผ่าตัด BEVAR','ไม่พบ','Angiogram','กิ่ง stent ทุกเส้นเปิดดี')]}
 ];
 let cur=P[0],sel=0;
@@ -144,13 +143,14 @@ const tag=l=>l.startsWith('Type')?`<span class="tag warn">Endoleak ${l}</span>`:
 function bars(el,data){const max=Math.max(...data.map(d=>d[1]));
  $(el).innerHTML=data.map(([n,v])=>`<div class="bar"><span>${n}</span><div><i style="width:${v/max*100}%"></i></div><b>${v}</b></div>`).join('')}
 function table(){const q=$('q').value.toLowerCase();
- $('rows').innerHTML=P.filter(p=>(p.id+p.type).toLowerCase().includes(q)).map(p=>`<tr><td>${p.id}</td><td>${p.type}</td><td>${day(last(p).date)}</td><td>${tag(last(p).leak)}</td><td><button class="link" data-p="${p.id}">เปิด</button></td></tr>`).join('')||'<tr><td colspan="5">ไม่พบผู้ป่วย</td></tr>'}
+ $('rows').innerHTML=P.filter(p=>(!$('hos').value||p.hos===$('hos').value)&&(p.id+p.type).toLowerCase().includes(q)).map(p=>`<tr><td>${p.id}</td><td>${p.type}</td><td>${day(last(p).date)}</td><td>${tag(last(p).leak)}</td><td><button class="link" data-p="${p.id}">เปิด</button></td></tr>`).join('')||'<tr><td colspan="5">ไม่พบผู้ป่วย</td></tr>'}
 function patient(){
- $('pid').textContent='แฟ้มผู้ป่วย '+cur.id;$('pinfo').textContent=cur.info;$('rid').textContent='ผู้ป่วย '+cur.id;
+ $('pid').textContent='แฟ้มผู้ป่วย '+cur.id;$('pinfo').textContent=cur.info+' · '+cur.hos;$('rid').textContent='ผู้ป่วย '+cur.id;
  $('time').innerHTML=cur.events.map((e,i)=>`<button class="${i===sel?'on':''}" data-e="${i}"><small>${day(e.date)}</small><br><b>${e.title}</b></button>`).join('');
  const e=cur.events[sel];
  $('detail').innerHTML=`<dt>วันที่</dt><dd>${day(e.date)}</dd><dt>ชนิดภาพ</dt><dd>${e.img}</dd><dt>ผลประเมิน</dt><dd>${tag(e.leak)}</dd><dt>บันทึก</dt><dd id="note"></dd>`;
  $('note').textContent=e.note||'-';
+ (e.extra||[]).forEach(([k,v])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=v;$('detail').append(t,d)});
  $('leak').style.display=e.leak.startsWith('Type')?'':'none';
 }
 function go(page){
@@ -169,11 +169,30 @@ $('logout').onclick=()=>{$('app').hidden=true;$('login').hidden=false};
 $('q').oninput=table;
 $('recForm').onsubmit=e=>{e.preventDefault();
  const n=ev($('fdate').value,'การติดตาม',$('fleak').value,$('fimg').value,$('fnote').value);
+ const f=new FormData(e.target);n.extra=[...new Set(f.keys())].map(k=>[k,f.getAll(k).join(', ')]).filter(x=>x[1]);
  cur.events.push(n);cur.events.sort((a,b)=>a.date.localeCompare(b.date));
- sel=cur.events.indexOf(n);e.target.reset();table();patient();go('patient')};
-bars('types',[['EVAR',104],['FEVAR',27],['BEVAR',13],['PMEG',18]]);
-bars('sites',[['นครพิงค์',86],['ตัวอย่าง B',47],['ตัวอย่าง C',29]]);
-table();patient();
+ sel=cur.events.indexOf(n);e.target.reset();lock();table();patient();go('patient')};
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const HOS=['นครพิงค์','ตัวอย่าง B','ตัวอย่าง C'],TYPES=['EVAR','FEVAR','BEVAR','PMEG'],C=[];
+[[86,.004],[47,.005],[29,.006]].forEach(([n,h],j)=>{for(let i=0;i<n;i++){
+ const r=rnd(),type=TYPES[r<.64?0:r<.81?1:r<.89?2:3],die=Math.ceil(-Math.log(rnd())/(h*(type==='EVAR'?1:1.5))),fu=Math.ceil(rnd()*60);
+ C.push({hos:HOS[j],type,t:Math.min(die,fu),dead:die<=fu,leak:rnd()<.07,late:rnd()<.09})}});
+function km(a){let s=1;const out=[];for(let m=0;m<=60;m++){const risk=a.filter(c=>c.t>=m).length,d=a.filter(c=>c.dead&&c.t===m).length;if(risk)s*=1-d/risk;out.push({s,risk})}return out}
+const pct=(k,m)=>k[m].risk<5?'–':(k[m].s*100).toFixed(1)+'%';
+const X=m=>50+m*9.5,Y=s=>220-(s-.4)*350;
+function path(k){let d=`M${X(0)} ${Y(1)}`;k.forEach((p,m)=>{if(m&&p.risk>=5)d+=`H${X(m)}V${Y(Math.max(p.s,.4))}`});return d}
+function dash(){
+ const h=$('hos').value,a=C.filter(c=>!h||c.hos===h),k=km(a);
+ $('stats').innerHTML=[['จำนวนผู้ป่วย',a.length],['รอดชีวิตที่ 1 ปี',pct(k,12)],['เลยนัดติดตาม',a.filter(c=>c.late).length],['พบ endoleak',a.filter(c=>c.leak).length]].map(([t,v])=>`<div class="box">${t}<strong>${v}</strong></div>`).join('');
+ $('km').innerHTML=[.4,.6,.8,1].map(v=>`<path d="M50 ${Y(v)}H620" stroke="#e3e9f0"/><text x="10" y="${Y(v)+4}">${Math.round(v*100)}%</text>`).join('')+[0,1,2,3,4,5].map(y=>`<text x="${X(y*12)-8}" y="240">${y} ปี</text>`).join('')+`<path d="${path(km(C))}" fill="none" stroke="#8a97a8" stroke-width="2" stroke-dasharray="6 4"/><path d="${path(k)}" fill="none" stroke="#1d6fa8" stroke-width="3"/>`;
+ $('surv').innerHTML=['ทั้งหมด',...TYPES].map((t,i)=>{const g=i?a.filter(c=>c.type===t):a,q=km(g);return `<tr><td>${t}</td><td>${g.length}</td><td>${g.length?pct(q,1):'–'}</td><td>${pct(q,12)}</td><td>${pct(q,36)}</td></tr>`}).join('');
+ bars('types',TYPES.map(t=>[t,a.filter(c=>c.type===t).length]));
+ bars('sites',HOS.map(x=>[x,C.filter(c=>c.hos===x).length]));
+ table();
+}
+function lock(){const x=$('status').value!=='เสียชีวิต';$('dod').disabled=$('cause').disabled=x;$('dod').required=!x}
+$('status').onchange=lock;$('hos').onchange=dash;
+dash();patient();
 </script>
 </body>
 </html>
